@@ -20,6 +20,7 @@
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "kafkajs": "^2.2.4",
+    "nodemailer": "^10.6.1",
     "redis": "^6.3.1"
   },
   "devDependencies": {
@@ -30,7 +31,9 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "bcryptjs": "^3.0.3",
+    "concurrently": "^10.0.7",
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
