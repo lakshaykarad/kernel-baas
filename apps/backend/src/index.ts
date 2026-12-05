@@ -7,8 +7,8 @@ import notificationRoutes from './modules/notification/notification.routes.ts';
 import { db as prisma } from './core/db.ts';
 import { redis } from './core/redis/redis.client.ts';
 import { kafka } from './core/kafka/kafka.client.ts';
-import { bootstrapKafka } from './notification_index.ts';
-
+import {initKafkaTopics} from './core/kafka/kafka.admin.ts';
+import {connectKafkaProducer} from './core/kafka/kafka.producer.ts';
 const app = express();
 const PORT = 8000;
 
@@ -59,6 +59,10 @@ app.get('/health', async (_req, res) => {
   res.status(allUp ? 200 : 503).json({ status: allUp ? 'ok' : 'degraded', checks });
 });
 
+async function bootstrapKafka() : Promise<void> {
+  await  initKafkaTopics();
+  await connectKafkaProducer();
+}
 app.listen(PORT, () => {
   console.log(`🚀 Server is running on http://localhost:${PORT}`);
 

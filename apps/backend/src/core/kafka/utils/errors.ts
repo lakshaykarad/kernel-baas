@@ -10,10 +10,9 @@ export function buildFailureMetadata(err: unknown, topic: string): FailureMetada
     };
 }
 
-
 export type ErrorCategory = 'TRANSIENT' | 'PERMANENT'; //TRANSIENT (Temporary) — Retry it | (PERMANENT) Unfixable — Stop immediately 
 
-export interface ClassifiedError {
+export interface classifySmtpError {
     category: ErrorCategory;
     reason: string;
 }
@@ -26,7 +25,7 @@ const TRANSIENT_NODE_CODES = new Set([
     'ESOCKET',
 ]);
 
-export function classifySmptError(err: unknown): ClassifiedError {
+export function classifySmtpError(err: unknown): classifySmtpError {
     const error = err as {
         code?: string;
         responseCode?: number;

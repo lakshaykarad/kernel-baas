@@ -4,10 +4,10 @@
   "description": "",
   "type": "module",
   "main": "index.js",
-  "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "prisma skills sync || exit 0"
+ "scripts": {
+  "dev:api": "tsx watch src/index.ts",
+  "dev:worker": "tsx watch src/notification_index.ts",
+  "dev:all": "concurrently -n API,WORKER -c cyan,yellow \"npm run dev:api\" \"npm run dev:worker\""
   },
   "keywords": [],
   "author": "",

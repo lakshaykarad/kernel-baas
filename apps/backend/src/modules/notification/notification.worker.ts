@@ -5,8 +5,6 @@ import { meta } from 'zod/v4/core';
 
 const prisma = new PrismaClient(); 
 
-
-
 // In-App notification 
 async function processInAppNotification(
     event : NotificationEvent
