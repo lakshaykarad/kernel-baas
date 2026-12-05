@@ -1,7 +1,6 @@
 import {Prisma, PrismaClient} from '@prisma/client';
 import {registerChannelWorker} from '../../core/kafka/kafka.consumer.js';
 import {KAFKA_TOPICS, NotificationEvent} from '../../../../../shared/types.js';
-import { meta } from 'zod/v4/core';
 
 const prisma = new PrismaClient(); 
 

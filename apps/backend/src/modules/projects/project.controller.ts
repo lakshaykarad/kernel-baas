@@ -1,7 +1,8 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import crypto from "node:crypto";
 import { AdminRequest } from "../../middlewares/adminAuth.js";
-import { db } from "../../core/db.js";
+import { Prisma } from '@prisma/client';
+import { db }  from "../../core/db.ts"; 
 
 export const createProject = async (req: AdminRequest, res: Response) => {
     try {
@@ -79,3 +80,69 @@ export const getSuperAdminOverview = async (req: AdminRequest, res: Response) =>
     res.status(500).json({ error: "Failed to load super-admin data." });
   }
 };
+
+export async function listProjectUsers(req: Request, res: Response): Promise<void> {
+  const { projectId}  = req.params;
+  if (typeof projectId !== 'string') {
+    res.status(400).json({ message: 'Invalid parameter format' });
+    return;
+  }
+  const users = await db.user.findMany({
+    where: { projectId },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, email: true, phone: true, role: true, createdAt: true },
+  });
+
+  res.json({ users });
+}
+
+export async function createProjectUser(req: Request, res: Response): Promise<void> {
+  const { projectId } = req.params;
+  const { email, phone } = req.body as { email?: string; phone?: string };
+
+  if (!email) {
+    res.status(400).json({ error: 'Email is required' });
+    return;
+  }
+  if (typeof projectId !== 'string') {
+    res.status(400).json({ message: 'Invalid parameter format' });
+    return;
+  }
+  try {
+    const user = await db.user.create({
+      data: {
+        projectId,
+        email: email.trim().toLowerCase(),
+        phone: phone?.trim() || null,
+      },
+      select: { id: true, email: true, phone: true, role: true, createdAt: true },
+    });
+
+    res.status(201).json({ user });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      res.status(409).json({ error: 'A user with this email or phone already exists in this project' });
+      return;
+    }
+    res.status(500).json({ error: 'Failed to create user' });
+  }
+}
+
+export async function deleteProjectUser(req: Request, res: Response): Promise<void> {
+  const { projectId, userId } = req.params;
+  if (typeof projectId !== 'string' || typeof userId !== 'string' || !projectId.trim() || !userId.trim()) {
+    res.status(400).json({ message: 'Invalid parameter format' });
+    return;
+  }
+  // Scoped to projectId so an admin cannot accidentally delete another project's user
+  const deleted = await db.user.deleteMany({
+    where: { id: userId, projectId },
+  });
+
+  if (deleted.count === 0) {
+    res.status(404).json({ error: 'User not found in this project' });
+    return;
+  }
+
+  res.json({ deleted: true });
+}

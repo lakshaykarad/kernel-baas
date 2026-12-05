@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from "jsonwebtoken";
-import { is } from 'zod/v4/locales/index.js';
 
 export interface AdminRequest extends Request {
     adminId?: string;

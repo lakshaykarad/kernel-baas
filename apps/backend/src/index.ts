@@ -32,9 +32,8 @@ app.get('/', (_req, res) => {
   });
 });
 
-app.get('/health', async (_req, res) => {
+app.get(['/health','/api/health'], async (_req, res) => {
   const checks = { postgres: 'down', redis: 'down', kafka: 'down' };
-
   try {
     await prisma.$queryRaw`SELECT 1`;
     checks.postgres = 'up';
