@@ -80,7 +80,7 @@ export const getSuperAdminOverview = async (req: AdminRequest, res: Response) =>
     res.status(500).json({ error: "Failed to load super-admin data." });
   }
 };
-
+const MAX_USERS_TO_SHOW = 20;
 export async function listProjectUsers(req: Request, res: Response): Promise<void> {
   const { projectId}  = req.params;
   if (typeof projectId !== 'string') {
@@ -90,6 +90,7 @@ export async function listProjectUsers(req: Request, res: Response): Promise<voi
   const users = await db.user.findMany({
     where: { projectId },
     orderBy: { createdAt: 'desc' },
+    take: MAX_USERS_TO_SHOW,
     select: { id: true, email: true, phone: true, role: true, createdAt: true },
   });
 
