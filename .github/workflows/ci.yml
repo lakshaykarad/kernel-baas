@@ -7,7 +7,6 @@ on:
     branches: [main]
 
 jobs:
-  # Verify shared types 
   shared-check:
     name: Shared Types Check
     runs-on: ubuntu-latest
@@ -18,7 +17,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies (safe read-only install)
@@ -28,7 +27,6 @@ jobs:
         working-directory: ./shared
         run: npx tsc --noEmit
 
-  #   Verify Backend 
   backend-check:
     name: Backend & Prisma Check
     runs-on: ubuntu-latest
@@ -39,7 +37,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -48,7 +46,6 @@ jobs:
       - name: Validate Prisma Schema
         working-directory: ./apps/backend
         env:
-          # Dummy URL only for syntax validation — CI does not connect to a real DB here
           DATABASE_URL: "postgresql://user:pass@localhost:5432/kernel_ci"
         run: npx prisma validate
 
@@ -56,11 +53,10 @@ jobs:
         working-directory: ./apps/backend
         run: npx prisma generate
 
-      - name: Typecheck Backend
+      - name: Build Backend
         working-directory: ./apps/backend
-        run: npx tsc --noEmit
+        run: npm run build
 
-  # Verify Dashboard  
   dashboard-check:
     name: Dashboard Build Check
     runs-on: ubuntu-latest
@@ -71,7 +67,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
