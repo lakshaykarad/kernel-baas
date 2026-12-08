@@ -11,7 +11,7 @@ Right now, the main working module is the **Notification Service** (In-App and E
 * **Multi-Tenant Platform:** Separate admins, projects, hashed API keys (shown once at creation), and project-scoped users—so the same email or phone can exist in different projects without conflict.
 * **Authentication:** Super-admin setup, developer registration, `bcrypt` password hashing, and JWT auth (15-minute access tokens + 7-day refresh sessions).
 * **Notification Service (Core Module):** Async single sends and cursor-based bulk blasts using a fan-out architecture over Apache Kafka.
-  * 👉 **Full architecture, 5 Kafka topics, and benchmark report:** [`docs\notification_service.md`](docs\notification_service.md)
+  * 👉 **Full architecture, 5 Kafka topics, and benchmark report:** [`docs/notification_service.md`](docs/notification_service.md)
 * **Redis Rate Limiting & Realtime Helpers:** Atomic Lua-script rate limiting (fixed and sliding window), plus project-scoped online presence sets and Redis Pub/Sub envelopes ready for future real-time features.
 * **Developer Dashboard:** React + Vite + Tailwind UI to manage projects, users, single/bulk sends, health checks, and API logs.
 * **Docker & CI/CD:** Multi-stage `node:22-slim` Docker image (runs both API and Worker) with separated GitHub Actions workflows (`ci.yml` for checks, `cd.yml` for GHCR image publishing).
@@ -52,7 +52,7 @@ We load-tested the Notification Service locally across **3.91M+ notifications** 
 * **14,000 Email blasts (1k / 4k / 9k):** Queued 9,000 events in **0.67s** and delivered steadily at **~19.5 emails/sec** with **0 failures**.
 * **Zero Duplicates:** Composite unique `eventId` keys (`blastId:userId`) + `skipDuplicates` kept database writes safe even during Kafka consumer rebalances.
 
-See all tables, latencies, and lessons learned in [`docs/notification_services.md`](docs/notification_services.md).
+See all tables, latencies, and lessons learned in [`docs/notification_service.md`](docs/notification_service.md).
 
 ## Tech Stack
 
@@ -74,7 +74,7 @@ Kernel/
 │   └── dashboard/          # React + Vite admin dashboard
 ├── shared/                 # Shared TypeScript types & Kafka topic constants
 ├── docs/
-│   └── notification_services.md  # Notification Service deep dive & benchmarks
+│   └── notification_service.md   # Notification Service deep dive & benchmarks
 ├── .github/workflows/
 │   ├── ci.yml              # Typecheck, Prisma validate, backend & dashboard build
 │   └── cd.yml              # Post-CI Docker build & push to GHCR
