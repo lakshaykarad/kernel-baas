@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+images
+.git
+.github
+.index.html
+.env
+**/.env
+**/.env.*
+*.csv
+*.log
+*.md
+*.pdf

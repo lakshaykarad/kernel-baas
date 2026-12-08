@@ -51,59 +51,66 @@ export async function registerChannelWorker(
     activeConsumers.push(consumer);
     console.log(`Kafka Consumer] Group "${groupId}" listening on "${topic}"`)
 }
+ 
 
+const DB_CHUNK_SIZE = 1500;
 
 export async function registerBatchChannelWorker(
     groupId: string,
-    topic : string,
-    handler : (events : NotificationEvent[]) => Promise<NotificationEvent[]>
-) : Promise<void> {
-    const consumer = kafka.consumer({groupId});
+    topic: string,
+    handler: (events: NotificationEvent[]) => Promise<NotificationEvent[]>
+): Promise<void> {
+    const consumer = kafka.consumer({
+        groupId,
+        sessionTimeout: 60000,    // wait 60s for worker don't assume it crashed 
+        heartbeatInterval: 3000,  // send alive res in every 3 seconds
+    });
     await consumer.connect();
-    await consumer.subscribe({topic, fromBeginning: true});
+    await consumer.subscribe({ topic, fromBeginning: true });
 
     await consumer.run({
         eachBatchAutoResolve: false,
-        eachBatch: async({
-            batch,resolveOffset,heartbeat,isRunning,isStale
-        }) => {
+        eachBatch: async ({ batch, resolveOffset, heartbeat, isRunning, isStale }) => {
             if (!isRunning() || isStale()) return;
 
-            const events : NotificationEvent[] = [];
+            // Process in 1,500-row chunks instead of one giant 25,000-row SQL query
+            for (let i = 0; i < batch.messages.length; i += DB_CHUNK_SIZE) {
+                if (!isRunning() || isStale()) break;
 
-            for(const message of batch.messages){
-                if (!message.value) continue;
-                try{
-                    events.push(JSON.parse(message.value.toString()));
-                }catch(err){
-                    console.log(`[Batch Worker] Corrupt JSON skipped: `, err);
+                const slice = batch.messages.slice(i, i + DB_CHUNK_SIZE);
+                const events: NotificationEvent[] = [];
+
+                for (const message of slice) {
+                    if (!message.value) continue;
+                    try {
+                        events.push(JSON.parse(message.value.toString()));
+                    } catch (parseErr) {
+                        console.error(`[Batch Worker] Corrupt JSON skipped:`, parseErr);
+                    }
                 }
-            }
-            
-            if(events.length > 0){
-                const failEvents = await handler(events);
-                if (failEvents.length > 0) {
-                    await publishNotificationBatch(
-                        KAFKA_TOPICS.DLQ,
-                        failEvents.map((ev) => ({
-                            ...ev,
-                            retryCount: (ev.retryCount ?? 0) + 1,
-                            _failure: buildFailureMetadata(
-                                new Error('Batch fallback insert failed'),
-                                topic
-                            ),
-                        }))
-                    );
+
+                if (events.length > 0) {
+                    const failedEvents = await handler(events);
+                    if (failedEvents.length > 0) {
+                        await publishNotificationBatch(
+                            KAFKA_TOPICS.DLQ,
+                            failedEvents.map((ev) => ({
+                                ...ev,
+                                retryCount: (ev.retryCount ?? 0) + 1,
+                                _failure: buildFailureMetadata(
+                                    new Error('Batch fallback insert failed'),
+                                    topic
+                                ),
+                            }))
+                        );
+                    }
                 }
+
+                // Commit offset and send heartbeat after EVERY 1,500 rows
+                const lastInSlice = slice[slice.length - 1];
+                if (lastInSlice) resolveOffset(lastInSlice.offset);
+                await heartbeat();
             }
-
-            const lastMessage = batch.messages[batch.messages.length - 1];
-            if (lastMessage) {
-                resolveOffset(lastMessage.offset);
-            }
-
-            await heartbeat();
-
         },
     });
 
